@@ -71,6 +71,7 @@ deploy:
   script:
     - echo "Deploying to production..."
     # - echo "Image to deploy: $DOCKER_IMAGE:$DOCKER_TAG"
+    
   only:
     - main
   when: manual  # Deploy manually for safety
