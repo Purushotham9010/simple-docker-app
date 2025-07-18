@@ -1,0 +1,26 @@
+{
+  "name": "simple-docker-app",
+  "version": "1.0.0",
+  "description": "A simple Node.js Express app with Docker and GitLab CI/CD",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "docker",
+    "nodejs",
+    "express",
+    "gitlab",
+    "cicd"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

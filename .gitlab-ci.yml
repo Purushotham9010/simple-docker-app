@@ -1,0 +1,82 @@
+# GitLab CI/CD Pipeline Configuration
+# This pipeline builds, tests, and deploys a Docker application
+
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  # Use the container registry provided by GitLab
+  DOCKER_REGISTRY: $CI_REGISTRY
+  DOCKER_IMAGE: $CI_REGISTRY_IMAGE
+  DOCKER_TAG: $CI_COMMIT_SHA
+
+# Services needed for building Docker images
+services:
+  - docker:dind
+
+# Default image for pipeline jobs
+image: docker:latest
+
+before_script:
+  # Login to GitLab Container Registry
+  - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+
+# Build Stage
+build:
+  stage: build
+  script:
+    # Build the Docker image
+    - docker build -t $DOCKER_IMAGE:$DOCKER_TAG .
+    - docker build -t $DOCKER_IMAGE:latest .
+    
+    # Push the image to the registry
+    - docker push $DOCKER_IMAGE:$DOCKER_TAG
+    - docker push $DOCKER_IMAGE:latest
+  only:
+    - main
+    - develop
+
+# Test Stage
+test:
+  stage: test
+  script:
+    # Pull the built image
+    - docker pull $DOCKER_IMAGE:$DOCKER_TAG
+    
+    # Run container for testing
+    - docker run -d --name test-container -p 3000:3000 $DOCKER_IMAGE:$DOCKER_TAG
+    
+    # Wait for the container to start
+    - sleep 10
+    
+    # Test the health endpoint
+    - apk add --no-cache curl
+    - curl -f http://localhost:3000/health || exit 1
+    
+    # Test the main endpoint
+    - curl -f http://localhost:3000/ || exit 1
+    
+    # Cleanup
+    - docker stop test-container
+    - docker rm test-container
+  only:
+    - main
+    - develop
+
+# Deploy Stage (example - adapt to your deployment target)
+deploy:
+  stage: deploy
+  script:
+    - echo "Deploying to production..."
+    - echo "Image to deploy: $DOCKER_IMAGE:$DOCKER_TAG"
+    
+    # Example deployment commands (uncomment and modify as needed)
+    # - docker pull $DOCKER_IMAGE:$DOCKER_TAG
+    # - docker stop my-app || true
+    # - docker rm my-app || true
+    # - docker run -d --name my-app -p 80:3000 $DOCKER_IMAGE:$DOCKER_TAG
+  only:
+    - main
+  when: manual  # Deploy manually for safety
