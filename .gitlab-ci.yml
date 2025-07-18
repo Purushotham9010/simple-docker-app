@@ -71,12 +71,6 @@ deploy:
   script:
     - echo "Deploying to production..."
     - echo "Image to deploy: $DOCKER_IMAGE:$DOCKER_TAG"
-    
-    # Example deployment commands (uncomment and modify as needed)
-    # - docker pull $DOCKER_IMAGE:$DOCKER_TAG
-    # - docker stop my-app || true
-    # - docker rm my-app || true
-    # - docker run -d --name my-app -p 80:3000 $DOCKER_IMAGE:$DOCKER_TAG
   only:
     - main
   when: manual  # Deploy manually for safety
