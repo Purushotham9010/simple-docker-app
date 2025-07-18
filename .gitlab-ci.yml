@@ -1,49 +1,82 @@
-# This file is a template, and might need editing before it works on your project.
-# This is a sample GitLab CI/CD configuration file that should run without any modifications.
-# It demonstrates a basic 3 stage CI/CD pipeline. Instead of real tests or scripts,
-# it uses echo commands to simulate the pipeline execution.
-#
-# A pipeline is composed of independent jobs that run scripts, grouped into stages.
-# Stages run in sequential order, but jobs within stages run in parallel.
-#
-# For more information, see: https://docs.gitlab.com/ee/ci/yaml/#stages
-#
-# You can copy and paste this template into a new `.gitlab-ci.yml` file.
-# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
-#
-# To contribute improvements to CI/CD templates, please follow the Development guide at:
-# https://docs.gitlab.com/development/cicd/templates/
-# This specific template is located at:
-# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
+# GitLab CI/CD Pipeline Configuration
+# This pipeline builds, tests, and deploys a Docker application
 
-stages:          # List of stages for jobs, and their order of execution
+stages:
   - build
   - test
   - deploy
 
-build-job:       # This job runs in the build stage, which runs first.
+variables:
+  # Use the container registry provided by GitLab
+  DOCKER_REGISTRY: $CI_REGISTRY
+  DOCKER_IMAGE: $CI_REGISTRY_IMAGE
+  DOCKER_TAG: $CI_COMMIT_SHA
+
+# Services needed for building Docker images
+services:
+  - docker:dind
+
+# Default image for pipeline jobs
+image: docker:latest
+
+before_script:
+  # Login to GitLab Container Registry
+  - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+
+# Build Stage
+build:
   stage: build
   script:
-    - echo "Compiling the code..."
-    - echo "Compile complete."
+    # Build the Docker image
+    - docker build -t $DOCKER_IMAGE:$DOCKER_TAG .
+    - docker build -t $DOCKER_IMAGE:latest .
+    
+    # Push the image to the registry
+    - docker push $DOCKER_IMAGE:$DOCKER_TAG
+    - docker push $DOCKER_IMAGE:latest
+  only:
+    - main
+    - develop
 
-unit-test-job:   # This job runs in the test stage.
-  stage: test    # It only starts when the job in the build stage completes successfully.
+# Test Stage
+test:
+  stage: test
   script:
-    - echo "Running unit tests... This will take about 60 seconds."
-    - sleep 60
-    - echo "Code coverage is 90%"
-
-lint-test-job:   # This job also runs in the test stage.
-  stage: test    # It can run at the same time as unit-test-job (in parallel).
-  script:
-    - echo "Linting code... This will take about 10 seconds."
+    # Pull the built image
+    - docker pull $DOCKER_IMAGE:$DOCKER_TAG
+    
+    # Run container for testing
+    - docker run -d --name test-container -p 3000:3000 $DOCKER_IMAGE:$DOCKER_TAG
+    
+    # Wait for the container to start
     - sleep 10
-    - echo "No lint issues found."
+    
+    # Test the health endpoint
+    - apk add --no-cache curl
+    - curl -f http://localhost:3000/health || exit 1
+    
+    # Test the main endpoint
+    - curl -f http://localhost:3000/ || exit 1
+    
+    # Cleanup
+    - docker stop test-container
+    - docker rm test-container
+  only:
+    - main
+    - develop
 
-deploy-job:      # This job runs in the deploy stage.
-  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
-  environment: production
+# Deploy Stage (example - adapt to your deployment target)
+deploy:
+  stage: deploy
   script:
-    - echo "Deploying application..."
-    - echo "Application successfully deployed."
+    - echo "Deploying to production..."
+    - echo "$DOCKER_IMAGE:$DOCKER_TAG"
+    
+    # Example deployment commands (uncomment and modify as needed)
+    # - docker pull $DOCKER_IMAGE:$DOCKER_TAG
+    # - docker stop my-app || true
+    # - docker rm my-app || true
+    # - docker run -d --name my-app -p 80:3000 $DOCKER_IMAGE:$DOCKER_TAG
+  only:
+    - main
+  when: manual  # Deploy manually for safety
