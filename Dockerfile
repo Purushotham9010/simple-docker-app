@@ -8,6 +8,7 @@ RUN npm ci --only=production
 
 COPY . .
 
+RUN apk add --no-cache curl
 RUN addgroup -g 1001 -S nodejs
 RUN adduser -S nodejs -u 1001
 
