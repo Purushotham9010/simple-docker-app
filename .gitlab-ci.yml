@@ -70,7 +70,7 @@ test:
     - main
     - develop
 
-# Deploy Stage (example - adapt to your deployment target)
+# Deploy Stage (example - adapt to your deployment target))
 deploy:
   stage: deploy
   script:
